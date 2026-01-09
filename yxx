@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FleetSync Pro</title>
+    <!-- Web App Meta -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        :root { --primary: #2563eb; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .app-gradient { background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); }
+        .card-shadow { box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05); }
+        .input-focus:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+    </style>
+</head>
+<body class="app-gradient min-h-screen text-slate-900">
+
+    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative pb-10">
+        
+        <!-- Status Bar -->
+        <div id="sync-indicator" class="fixed top-0 left-0 right-0 h-1 bg-blue-500 transition-all duration-300 z-50 opacity-0"></div>
+
+        <!-- Header -->
+        <header class="p-6 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tighter italic">FLEET<span class="text-blue-600">SYNC</span></h1>
+                <div id="status-text" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-green-500"></span> Online
+                </div>
+            </div>
+            <button id="nav-admin" class="w-10 h-10 flex items-center justify-center bg-white rounded-xl card-shadow border border-slate-100 transition-active active:scale-90">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-500"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+        </header>
+
+        <!-- Hlavní obsah -->
+        <main id="main-content" class="px-6 flex-1">
+            
+            <!-- VIEW: Seznam aut -->
+            <section id="view-list" class="space-y-4">
+                <h2 class="text-sm font-bold text-slate-400 uppercase tracking-widest px-1">Moje vozidla</h2>
+                <div id="vehicle-list" class="grid gap-3">
+                    <!-- Načítání nebo prázdný stav -->
+                    <div class="p-8 text-center text-slate-400 italic">Načítám flotilu...</div>
+                </div>
+            </section>
+
+            <!-- VIEW: Detail & Logování -->
+            <section id="view-detail" class="hidden space-y-6 animate-in slide-in-from-right duration-300">
+                <div class="flex items-center gap-4">
+                    <button id="btn-back" class="w-12 h-12 flex items-center justify-center bg-white rounded-2xl card-shadow text-blue-600 font-bold">←</button>
+                    <div>
+                        <h2 id="detail-plate" class="text-3xl font-extrabold italic tracking-tight leading-none uppercase">---</h2>
+                        <p id="detail-model" class="text-xs font-bold text-blue-600 uppercase tracking-widest">---</p>
+                    </div>
+                </div>
+
+                <form id="log-form" class="bg-white p-6 rounded-[2.5rem] card-shadow border border-white space-y-5">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 ml-2">Stav km</label>
+                            <input name="km" type="number" required placeholder="12345" class="w-full bg-slate-50 border-2 border-transparent p-4 rounded-2xl font-bold outline-none input-focus">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 ml-2">Palivo (L)</label>
+                            <input name="fuel" type="number" step="0.01" required placeholder="0.00" class="w-full bg-slate-50 border-2 border-transparent p-4 rounded-2xl font-bold outline-none input-focus">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 ml-2">Řidič</label>
+                        <select name="driver" id="driver-select" required class="w-full bg-slate-50 border-2 border-transparent p-4 rounded-2xl font-bold outline-none input-focus appearance-none">
+                            <option value="">Vyberte řidiče...</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white p-5 rounded-2xl font-extrabold uppercase tracking-tight shadow-lg shadow-blue-200 active:scale-[0.98] transition-all">Uložit jízdu</button>
+                </form>
+
+                <div class="space-y-3">
+                    <h3 class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-2 mt-4">Poslední záznamy</h3>
+                    <div id="log-history" class="space-y-2">
+                        <!-- Historie jízd -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW: Admin -->
+            <section id="view-admin" class="hidden space-y-6">
+                <div class="flex items-center gap-4">
+                    <button id="admin-close" class="w-12 h-12 flex items-center justify-center bg-white rounded-2xl card-shadow font-bold">×</button>
+                    <h2 class="text-2xl font-extrabold italic">Administrace</h2>
+                </div>
+
+                <div id="admin-login" class="py-10 text-center space-y-4">
+                    <p class="text-sm font-bold text-slate-500">Zadejte přístupový PIN</p>
+                    <input type="password" id="pin-input" maxlength="4" class="w-32 text-center p-4 bg-white rounded-2xl text-2xl font-black tracking-[0.5em] card-shadow border-2 border-transparent outline-none focus:border-blue-500">
+                </div>
+
+                <div id="admin-panel" class="hidden space-y-8">
+                    <!-- Přidat auto -->
+                    <div class="bg-white p-6 rounded-3xl card-shadow space-y-4">
+                        <h3 class="text-xs font-black uppercase text-blue-600">Nové vozidlo</h3>
+                        <form id="add-vehicle-form" class="space-y-3">
+                            <input name="plate" placeholder="SPZ" required class="w-full p-3 bg-slate-50 rounded-xl font-bold uppercase outline-none focus:ring-2 ring-blue-500">
+                            <input name="model" placeholder="Model (např. Octavia)" required class="w-full p-3 bg-slate-50 rounded-xl font-bold outline-none focus:ring-2 ring-blue-500">
+                            <button class="w-full bg-slate-900 text-white p-3 rounded-xl font-bold">Přidat auto</button>
+                        </form>
+                    </div>
+
+                    <!-- Přidat řidiče -->
+                    <div class="bg-white p-6 rounded-3xl card-shadow space-y-4">
+                        <h3 class="text-xs font-black uppercase text-blue-600">Nový řidič</h3>
+                        <form id="add-driver-form" class="space-y-3">
+                            <input name="name" placeholder="Jméno a příjmení" required class="w-full p-3 bg-slate-50 rounded-xl font-bold outline-none focus:ring-2 ring-blue-500">
+                            <button class="w-full bg-slate-900 text-white p-3 rounded-xl font-bold">Přidat řidiče</button>
+                        </form>
+                    </div>
+
+                    <!-- Správa dat -->
+                    <div class="p-2 text-center">
+                        <p class="text-[10px] text-slate-400 font-bold uppercase">ID Aplikace: fleet_sync_v2</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Notification Toast -->
+        <div id="toast" class="fixed bottom-6 left-6 right-6 bg-slate-900 text-white p-4 rounded-2xl text-center font-bold text-sm translate-y-32 opacity-0 transition-all duration-300 z-50"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, query, orderBy, limit, serverTimestamp, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDhJbAeLJLQRqlxYal1LEC-ezrRu-LvtiI",
+            authDomain: "zzss-68130.firebaseapp.com",
+            projectId: "zzss-68130",
+            storageBucket: "zzss-68130.firebasestorage.app",
+            messagingSenderId: "570324693498",
+            appId: "1:570324693498:web:668c21594b8bf3fe1ab443"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = 'fleet_sync_v2';
+
+        // Aktivace offline režimu
+        try {
+            enableIndexedDbPersistence(db);
+        } catch (err) {
+            console.warn("Offline persistence not available", err.code);
+        }
+
+        let state = {
+            vehicles: [],
+            drivers: [],
+            logs: [],
+            currentView: 'list',
+            selectedVehicle: null
+        };
+
+        // UI Utility
+        const showView = (viewName) => {
+            ['view-list', 'view-detail', 'view-admin'].forEach(v => {
+                document.getElementById(v).classList.add('hidden');
+            });
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            state.currentView = viewName;
+            window.scrollTo(0,0);
+        };
+
+        const notify = (msg) => {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-32', 'opacity-0'), 3000);
+        };
+
+        // Firebase Sync
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                initApp();
+            } else {
+                signInAnonymously(auth);
+            }
+        });
+
+        function initApp() {
+            const vCol = collection(db, 'artifacts', appId, 'public', 'data', 'vehicles');
+            const dCol = collection(db, 'artifacts', appId, 'public', 'data', 'drivers');
+            const lCol = collection(db, 'artifacts', appId, 'public', 'data', 'logs');
+
+            onSnapshot(vCol, s => {
+                state.vehicles = s.docs.map(d => ({id: d.id, ...d.data()}));
+                renderVehicles();
+            });
+
+            onSnapshot(dCol, s => {
+                state.drivers = s.docs.map(d => ({id: d.id, ...d.data()}));
+                renderDriversDropdown();
+            });
+
+            onSnapshot(lCol, s => {
+                state.logs = s.docs.map(d => ({id: d.id, ...d.data()}));
+                if (state.selectedVehicle) renderLogs();
+            });
+        }
+
+        // Renderování
+        function renderVehicles() {
+            const list = document.getElementById('vehicle-list');
+            if (state.vehicles.length === 0) {
+                list.innerHTML = '<div class="p-10 text-center text-slate-400">Žádná vozidla. Přidejte je v nastavení.</div>';
+                return;
+            }
+            list.innerHTML = state.vehicles.map(v => `
+                <div onclick="window.selectVehicle('${v.id}')" class="bg-white p-5 rounded-[2rem] card-shadow border border-slate-100 flex justify-between items-center active:scale-[0.97] transition-all">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 font-black italic text-xl">
+                            ${v.plate.charAt(0)}
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-black text-blue-600 uppercase tracking-widest leading-none mb-1">${v.model}</div>
+                            <div class="text-2xl font-black italic tracking-tighter uppercase leading-none">${v.plate}</div>
+                        </div>
+                    </div>
+                    <div class="text-slate-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderDriversDropdown() {
+            const sel = document.getElementById('driver-select');
+            sel.innerHTML = '<option value="">Vyberte řidiče...</option>' + 
+                state.drivers.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+        }
+
+        function renderLogs() {
+            const hist = document.getElementById('log-history');
+            const vLogs = state.logs
+                .filter(l => l.vehicleId === state.selectedVehicle.id)
+                .sort((a,b) => (b.timestamp?.seconds || 9999999999) - (a.timestamp?.seconds || 0));
+
+            if (vLogs.length === 0) {
+                hist.innerHTML = '<div class="p-6 text-center text-slate-300 italic text-sm">Zatím žádné jízdy.</div>';
+                return;
+            }
+
+            hist.innerHTML = vLogs.slice(0, 10).map(l => {
+                const driver = state.drivers.find(d => d.id === l.driverId)?.name || 'Neznámý';
+                const date = l.timestamp ? new Date(l.timestamp.seconds * 1000).toLocaleDateString('cs-CZ') : 'Právě teď';
+                return `
+                    <div class="bg-white/60 p-4 rounded-2xl flex justify-between items-center border border-white">
+                        <div>
+                            <div class="font-bold text-slate-800">${driver}</div>
+                            <div class="text-[10px] text-slate-400 font-bold uppercase">${date}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-black text-blue-600 tracking-tight">${l.km} km</div>
+                            <div class="text-[10px] text-slate-400 font-bold uppercase">${l.fuel} L</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Akce
+        window.selectVehicle = (id) => {
+            const v = state.vehicles.find(x => x.id === id);
+            state.selectedVehicle = v;
+            document.getElementById('detail-plate').innerText = v.plate;
+            document.getElementById('detail-model').innerText = v.model;
+            renderLogs();
+            showView('detail');
+        };
+
+        document.getElementById('btn-back').onclick = () => showView('list');
+        document.getElementById('nav-admin').onclick = () => showView('admin');
+        document.getElementById('admin-close').onclick = () => showView('list');
+
+        document.getElementById('pin-input').oninput = (e) => {
+            if (e.target.value === '1234') {
+                document.getElementById('admin-login').classList.add('hidden');
+                document.getElementById('admin-panel').classList.remove('hidden');
+                e.target.value = '';
+            }
+        };
+
+        // Form Submittery
+        document.getElementById('log-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.target);
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'logs'), {
+                    vehicleId: state.selectedVehicle.id,
+                    km: f.get('km'),
+                    fuel: f.get('fuel'),
+                    driverId: f.get('driver'),
+                    timestamp: serverTimestamp()
+                });
+                notify("Jízda uložena!");
+                e.target.reset();
+                renderLogs();
+            } catch (err) {
+                notify("Chyba při ukládání.");
+            }
+        };
+
+        document.getElementById('add-vehicle-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.target);
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'vehicles'), {
+                plate: f.get('plate').toUpperCase().trim(),
+                model: f.get('model').trim()
+            });
+            e.target.reset();
+            notify("Vozidlo přidáno!");
+        };
+
+        document.getElementById('add-driver-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.target);
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'drivers'), {
+                name: f.get('name').trim()
+            });
+            e.target.reset();
+            notify("Řidič přidán!");
+        };
+
+    </script>
+</body>
+</html>
